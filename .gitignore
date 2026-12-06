@@ -17,3 +17,6 @@ backups/**/*
 logs/*.log
 .hostelos.pid
 graphify-out
+
+.vercel
+.env*
