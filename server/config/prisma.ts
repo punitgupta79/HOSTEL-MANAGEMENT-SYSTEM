@@ -57,7 +57,9 @@ function createPrismaClient(databaseUrl: string): PostgresPrismaClient {
     });
   }
 
-  const { PrismaClient: SqlitePrismaClient } = require('@prisma/sqlite-client') as {
+  // Indirect require keeps Vercel serverless bundler from failing when SQLite client is omitted
+  const sqliteClientModule = '@prisma/sqlite-client';
+  const { PrismaClient: SqlitePrismaClient } = require(sqliteClientModule) as {
     PrismaClient: new (opts: Record<string, unknown>) => PostgresPrismaClient;
   };
   return new SqlitePrismaClient({

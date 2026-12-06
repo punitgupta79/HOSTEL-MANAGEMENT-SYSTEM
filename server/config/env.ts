@@ -1,11 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-export const ROOT_DIR = path.resolve(import.meta.dirname, '../..');
+export const IS_VERCEL = Boolean(process.env.VERCEL);
+const CURRENT_DIR =
+  typeof import.meta.dirname === 'string'
+    ? import.meta.dirname
+    : path.dirname(fileURLToPath(import.meta.url));
+export const ROOT_DIR = path.resolve(CURRENT_DIR, '../..');
+const WRITABLE_DIR = IS_VERCEL ? '/tmp/hostelos' : ROOT_DIR;
+
 export const DATA_DIR = path.join(ROOT_DIR, 'data');
-export const UPLOADS_DIR = path.join(ROOT_DIR, 'uploads');
-export const BACKUPS_DIR = path.join(ROOT_DIR, 'backups');
-export const LOGS_DIR = path.join(ROOT_DIR, 'logs');
+export const UPLOADS_DIR = path.join(WRITABLE_DIR, 'uploads');
+export const BACKUPS_DIR = path.join(WRITABLE_DIR, 'backups');
+export const LOGS_DIR = path.join(WRITABLE_DIR, 'logs');
 export const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
 export function isPostgresUrl(url: string | undefined): boolean {
@@ -24,7 +32,10 @@ export const env = {
   sessionSecret:
     process.env.SESSION_SECRET || 'hostelos-local-dev-secret-change-in-production-32chars',
   sessionTtlHours: Number(process.env.SESSION_TTL_HOURS || 72),
-  cookieSecure: process.env.COOKIE_SECURE === 'true',
+  cookieSecure:
+    process.env.COOKIE_SECURE !== undefined
+      ? process.env.COOKIE_SECURE === 'true'
+      : IS_VERCEL,
   autoBackupIntervalMinutes: Number(process.env.AUTO_BACKUP_INTERVAL_MINUTES || 360),
   backupRetentionCount: Number(process.env.BACKUP_RETENTION_COUNT || 14),
 };

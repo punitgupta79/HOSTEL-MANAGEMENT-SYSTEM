@@ -4,7 +4,7 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import helmet from 'helmet';
-import { DIST_DIR } from './config/env.js';
+import { DIST_DIR, IS_VERCEL } from './config/env.js';
 import { isPostgresDatabase, prisma } from './config/prisma.js';
 import { authenticateSession, errorHandler } from './middleware/auth.js';
 import { authRouter } from './routes/auth.routes.js';
@@ -16,6 +16,7 @@ import { filesRouter } from './routes/files.routes.js';
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
 
   app.use(
     helmet({
@@ -61,8 +62,9 @@ export function createApp() {
   app.use('/api/files', filesRouter);
 
   // Serve built frontend SPA in production (single-server offline LAN deployment)
+  // On Vercel, static assets and SPA routing are served by Vercel CDN via vercel.json.
   // NEVER serve data/, backups/, logs/, or uploads/ as static directories!
-  if (fs.existsSync(DIST_DIR)) {
+  if (!IS_VERCEL && fs.existsSync(DIST_DIR)) {
     app.use(express.static(DIST_DIR));
     app.get(/^(?!\/api\/).*/, (_req, res) => {
       res.sendFile(path.join(DIST_DIR, 'index.html'));
