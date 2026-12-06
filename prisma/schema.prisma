@@ -1,0 +1,677 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Profile {
+  id                  String    @id @default(uuid())
+  fullName            String    @map("full_name")
+  email               String    @unique
+  passwordHash        String    @map("password_hash")
+  recoveryCodeHash    String?   @map("recovery_code_hash")
+  phone               String?
+  avatarUrl           String?   @map("avatar_url")
+  isActive            Boolean   @default(true) @map("is_active")
+  failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until")
+  lastLoginAt         DateTime? @map("last_login_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  roles         UserRole[]
+  sessions      Session[]
+  resident      Resident?
+  staffProfile  Staff?
+  notifications Notification[]
+
+  @@map("profiles")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique @map("token_hash")
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  userAgent String?  @map("user_agent")
+  ipAddress String?  @map("ip_address")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Hostel {
+  id            String   @id @default(uuid())
+  name          String
+  code          String   @unique
+  address       String
+  city          String
+  state         String
+  postalCode    String   @map("postal_code")
+  phone         String?
+  email         String?
+  totalCapacity Int      @default(0) @map("total_capacity")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  buildings     Building[]
+  floors        Floor[]
+  rooms         Room[]
+  beds          Bed[]
+  userRoles     UserRole[]
+  residents     Resident[]
+  applications  Application[]
+  bookings      Booking[]
+  allocations   RoomAllocation[]
+  feeStructures FeeStructure[]
+  invoices      Invoice[]
+  payments      Payment[]
+  refunds       Refund[]
+  expenses      Expense[]
+  staff         Staff[]
+  complaints    Complaint[]
+  maintenance   MaintenanceTask[]
+  announcements Announcement[]
+  settings      Setting[]
+
+  @@map("hostels")
+}
+
+model UserRole {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  hostelId  String?  @map("hostel_id")
+  role      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hostel Hostel? @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, hostelId, role])
+  @@index([userId])
+  @@index([hostelId])
+  @@map("user_roles")
+}
+
+model Building {
+  id           String   @id @default(uuid())
+  hostelId     String   @map("hostel_id")
+  name         String
+  code         String
+  genderPolicy String   @default("co_ed") @map("gender_policy")
+  floorsCount  Int      @default(1) @map("floors_count")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  hostel Hostel  @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+  floors Floor[]
+  rooms  Room[]
+
+  @@unique([hostelId, code])
+  @@index([hostelId])
+  @@map("buildings")
+}
+
+model Floor {
+  id          String   @id @default(uuid())
+  hostelId    String   @map("hostel_id")
+  buildingId  String   @map("building_id")
+  floorNumber Int      @map("floor_number")
+  label       String
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  hostel   Hostel   @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  rooms    Room[]
+
+  @@unique([buildingId, floorNumber])
+  @@index([buildingId])
+  @@map("floors")
+}
+
+model Room {
+  id                String   @id @default(uuid())
+  hostelId          String   @map("hostel_id")
+  buildingId        String   @map("building_id")
+  floorId           String   @map("floor_id")
+  roomNumber        String   @map("room_number")
+  roomType          String   @map("room_type")
+  capacity          Int
+  monthlyRent       Float    @map("monthly_rent")
+  securityDeposit   Float    @default(0) @map("security_deposit")
+  facilitiesJson    String   @default("[]") @map("facilities_json")
+  operationalStatus String   @default("operational") @map("operational_status")
+  notes             String?
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  hostel      Hostel            @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+  building    Building          @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  floor       Floor             @relation(fields: [floorId], references: [id], onDelete: Restrict)
+  beds        Bed[]
+  allocations RoomAllocation[]
+  complaints  Complaint[]
+  maintenance MaintenanceTask[]
+
+  @@unique([buildingId, roomNumber])
+  @@index([hostelId])
+  @@index([floorId])
+  @@map("rooms")
+}
+
+model Bed {
+  id                  String   @id @default(uuid())
+  hostelId            String   @map("hostel_id")
+  roomId              String   @map("room_id")
+  bedCode             String   @map("bed_code")
+  monthlyRentOverride Float?   @map("monthly_rent_override")
+  operationalStatus   String   @default("operational") @map("operational_status")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  hostel       Hostel           @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+  room         Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  allocations  RoomAllocation[]
+  bookings     Booking[]
+  applications Application[]
+
+  @@unique([roomId, bedCode])
+  @@index([hostelId])
+  @@index([roomId])
+  @@map("beds")
+}
+
+model Resident {
+  id                      String    @id @default(uuid())
+  hostelId                String    @map("hostel_id")
+  profileId               String?   @unique @map("profile_id")
+  residentCode            String    @unique @map("resident_code")
+  fullName                String    @map("full_name")
+  profileImagePath        String?   @map("profile_image_path")
+  email                   String
+  phone                   String
+  dateOfBirth             String?   @map("date_of_birth")
+  address                 String?
+  guardianName            String?   @map("guardian_name")
+  guardianContact         String?   @map("guardian_contact")
+  emergencyContact        String?   @map("emergency_contact")
+  identityDocType         String?   @map("identity_doc_type")
+  identityDocNumberMasked String?   @map("identity_doc_number_masked")
+  organizationOrCollege   String?   @map("organization_or_college")
+  joiningDate             String?   @map("joining_date")
+  monthlyRent             Float     @default(0) @map("monthly_rent")
+  securityDeposit         Float     @default(0) @map("security_deposit")
+  agreementStart          String?   @map("agreement_start")
+  agreementEnd            String?   @map("agreement_end")
+  agreementNotes          String?   @map("agreement_notes")
+  status                  String    @default("pending")
+  verifiedBy              String?   @map("verified_by")
+  verifiedAt              DateTime? @map("verified_at")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+
+  hostel      Hostel             @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+  profile     Profile?           @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  documents   ResidentDocument[]
+  allocations RoomAllocation[]
+  bookings    Booking[]
+  invoices    Invoice[]
+  payments    Payment[]
+  refunds     Refund[]
+  complaints  Complaint[]
+
+  @@index([hostelId, status])
+  @@index([email])
+  @@map("residents")
+}
+
+model ResidentDocument {
+  id            String   @id @default(uuid())
+  hostelId      String   @map("hostel_id")
+  residentId    String   @map("resident_id")
+  documentType  String   @map("document_type")
+  fileName      String   @map("file_name")
+  storagePath   String   @map("storage_path")
+  mimeType      String   @map("mime_type")
+  fileSizeBytes Int      @map("file_size_bytes")
+  verified      Boolean  @default(false)
+  uploadedBy    String?  @map("uploaded_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@index([residentId])
+  @@map("resident_documents")
+}
+
+model Application {
+  id                    String    @id @default(uuid())
+  hostelId              String    @map("hostel_id")
+  applicationNumber     String    @unique @map("application_number")
+  applicantName         String    @map("applicant_name")
+  email                 String
+  phone                 String
+  dateOfBirth           String?   @map("date_of_birth")
+  address               String?
+  guardianName          String?   @map("guardian_name")
+  guardianContact       String?   @map("guardian_contact")
+  emergencyContact      String?   @map("emergency_contact")
+  organizationOrCollege String?   @map("organization_or_college")
+  preferredRoomType     String?   @map("preferred_room_type")
+  preferredBedId        String?   @map("preferred_bed_id")
+  expectedMoveInDate    String    @map("expected_move_in_date")
+  monthlyRentAgreed     Float     @default(0) @map("monthly_rent_agreed")
+  securityDepositAgreed Float     @default(0) @map("security_deposit_agreed")
+  documentStoragePath   String?   @map("document_storage_path")
+  status                String    @default("submitted")
+  rejectionReason       String?   @map("rejection_reason")
+  reviewedBy            String?   @map("reviewed_by")
+  reviewedAt            DateTime? @map("reviewed_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  hostel       Hostel    @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+  preferredBed Bed?      @relation(fields: [preferredBedId], references: [id], onDelete: SetNull)
+  bookings     Booking[]
+
+  @@index([hostelId, status])
+  @@map("applications")
+}
+
+model Booking {
+  id                   String   @id @default(uuid())
+  hostelId             String   @map("hostel_id")
+  applicationId        String?  @map("application_id")
+  residentId           String?  @map("resident_id")
+  bedId                String   @map("bed_id")
+  checkInScheduledDate String   @map("check_in_scheduled_date")
+  checkOutExpectedDate String?  @map("check_out_expected_date")
+  bookingAmount        Float    @default(0) @map("booking_amount")
+  status               String   @default("pending")
+  notes                String?
+  createdBy            String?  @map("created_by")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  hostel      Hostel       @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  resident    Resident?    @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  bed         Bed          @relation(fields: [bedId], references: [id], onDelete: Restrict)
+
+  @@index([hostelId, status])
+  @@index([bedId, status])
+  @@map("bookings")
+}
+
+model RoomAllocation {
+  id                   String   @id @default(uuid())
+  hostelId             String   @map("hostel_id")
+  residentId           String   @map("resident_id")
+  roomId               String   @map("room_id")
+  bedId                String   @map("bed_id")
+  startDate            String   @map("start_date")
+  endDate              String?  @map("end_date")
+  expectedCheckoutDate String?  @map("expected_checkout_date")
+  monthlyRent          Float    @map("monthly_rent")
+  isPrimary            Boolean  @default(true) @map("is_primary")
+  status               String   @default("active")
+  transferReason       String?  @map("transfer_reason")
+  allocatedBy          String?  @map("allocated_by")
+  checkedOutBy         String?  @map("checked_out_by")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  hostel   Hostel    @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+  resident Resident  @relation(fields: [residentId], references: [id], onDelete: Restrict)
+  room     Room      @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  bed      Bed       @relation(fields: [bedId], references: [id], onDelete: Restrict)
+  invoices Invoice[]
+
+  @@index([hostelId, status])
+  @@index([residentId, status])
+  @@index([roomId, status])
+  @@map("room_allocations")
+}
+
+model FeeStructure {
+  id                String   @id @default(uuid())
+  hostelId          String   @map("hostel_id")
+  name              String
+  roomType          String   @map("room_type")
+  monthlyRent       Float    @map("monthly_rent")
+  securityDeposit   Float    @default(0) @map("security_deposit")
+  admissionFee      Float    @default(0) @map("admission_fee")
+  electricityCharge Float    @default(0) @map("electricity_charge")
+  waterCharge       Float    @default(0) @map("water_charge")
+  messCharge        Float    @default(0) @map("mess_charge")
+  lateFeePerDay     Float    @default(0) @map("late_fee_per_day")
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  hostel Hostel @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+
+  @@index([hostelId])
+  @@map("fee_structures")
+}
+
+model Invoice {
+  id                 String   @id @default(uuid())
+  hostelId           String   @map("hostel_id")
+  residentId         String   @map("resident_id")
+  allocationId       String?  @map("allocation_id")
+  invoiceNumber      String   @unique @map("invoice_number")
+  billingPeriodStart String   @map("billing_period_start")
+  billingPeriodEnd   String   @map("billing_period_end")
+  dueDate            String   @map("due_date")
+  subtotal           Float
+  discountAmount     Float    @default(0) @map("discount_amount")
+  lateFeeAmount      Float    @default(0) @map("late_fee_amount")
+  totalAmount        Float    @map("total_amount")
+  paidAmount         Float    @default(0) @map("paid_amount")
+  refundedAmount     Float    @default(0) @map("refunded_amount")
+  balanceDue         Float    @map("balance_due")
+  status             String   @default("issued")
+  notes              String?
+  issuedBy           String?  @map("issued_by")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  hostel     Hostel          @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+  resident   Resident        @relation(fields: [residentId], references: [id], onDelete: Restrict)
+  allocation RoomAllocation? @relation(fields: [allocationId], references: [id], onDelete: SetNull)
+  items      InvoiceItem[]
+  payments   Payment[]
+  refunds    Refund[]
+
+  @@index([hostelId, status])
+  @@index([residentId, status])
+  @@index([dueDate])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id          String @id @default(uuid())
+  invoiceId   String @map("invoice_id")
+  description String
+  category    String
+  quantity    Float  @default(1)
+  unitPrice   Float  @map("unit_price")
+  amount      Float
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+model Payment {
+  id                   String   @id @default(uuid())
+  hostelId             String   @map("hostel_id")
+  invoiceId            String?  @map("invoice_id")
+  residentId           String   @map("resident_id")
+  paymentNumber        String   @unique @map("payment_number")
+  idempotencyKey       String   @unique @map("idempotency_key")
+  amount               Float
+  paymentMethod        String   @map("payment_method")
+  gatewayReference     String?  @map("gateway_reference")
+  transactionReference String?  @map("transaction_reference")
+  receiptFilePath      String?  @map("receipt_file_path")
+  status               String   @default("verified")
+  paidAt               DateTime @default(now()) @map("paid_at")
+  recordedBy           String?  @map("recorded_by")
+  notes                String?
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  hostel   Hostel   @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+  invoice  Invoice? @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Restrict)
+  refunds  Refund[]
+
+  @@index([hostelId, paidAt])
+  @@index([residentId])
+  @@index([invoiceId])
+  @@map("payments")
+}
+
+model Refund {
+  id              String   @id @default(uuid())
+  hostelId        String   @map("hostel_id")
+  paymentId       String   @map("payment_id")
+  invoiceId       String?  @map("invoice_id")
+  residentId      String   @map("resident_id")
+  refundNumber    String   @unique @map("refund_number")
+  amount          Float
+  reason          String
+  refundMethod    String   @map("refund_method")
+  referenceNumber String?  @map("reference_number")
+  processedBy     String?  @map("processed_by")
+  processedAt     DateTime @default(now()) @map("processed_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  hostel   Hostel   @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+  payment  Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  invoice  Invoice? @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Restrict)
+
+  @@index([hostelId, processedAt])
+  @@index([paymentId])
+  @@map("refunds")
+}
+
+model Expense {
+  id               String   @id @default(uuid())
+  hostelId         String   @map("hostel_id")
+  category         String
+  description      String
+  vendorName       String?  @map("vendor_name")
+  amount           Float
+  expenseDate      String   @map("expense_date")
+  paymentMethod    String   @default("bank_transfer") @map("payment_method")
+  receiptReference String?  @map("receipt_reference")
+  recordedBy       String?  @map("recorded_by")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  hostel Hostel @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+
+  @@index([hostelId, expenseDate])
+  @@map("expenses")
+}
+
+model Staff {
+  id            String   @id @default(uuid())
+  hostelId      String   @map("hostel_id")
+  profileId     String?  @unique @map("profile_id")
+  staffCode     String   @map("staff_code")
+  fullName      String   @map("full_name")
+  role          String
+  designation   String
+  phone         String
+  email         String?
+  shiftSchedule String?  @map("shift_schedule")
+  dutyArea      String?  @map("duty_area")
+  joinedDate    String   @map("joined_date")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  hostel      Hostel            @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+  profile     Profile?          @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  attendance  StaffAttendance[]
+  complaints  Complaint[]
+  maintenance MaintenanceTask[]
+
+  @@unique([hostelId, staffCode])
+  @@index([hostelId, isActive])
+  @@map("staff")
+}
+
+model StaffAttendance {
+  id             String   @id @default(uuid())
+  hostelId       String   @map("hostel_id")
+  staffId        String   @map("staff_id")
+  attendanceDate String   @map("attendance_date")
+  status         String
+  checkInTime    String?  @map("check_in_time")
+  checkOutTime   String?  @map("check_out_time")
+  notes          String?
+  recordedBy     String?  @map("recorded_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, attendanceDate])
+  @@index([hostelId, attendanceDate])
+  @@map("staff_attendance")
+}
+
+model Complaint {
+  id              String    @id @default(uuid())
+  hostelId        String    @map("hostel_id")
+  residentId      String    @map("resident_id")
+  roomId          String?   @map("room_id")
+  ticketNumber    String    @unique @map("ticket_number")
+  category        String
+  priority        String    @default("medium")
+  title           String
+  description     String
+  imagePathsJson  String    @default("[]") @map("image_paths_json")
+  status          String    @default("submitted")
+  assignedStaffId String?   @map("assigned_staff_id")
+  resolutionNotes String?   @map("resolution_notes")
+  resolvedAt      DateTime? @map("resolved_at")
+  closedAt        DateTime? @map("closed_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  hostel        Hostel             @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+  resident      Resident           @relation(fields: [residentId], references: [id], onDelete: Restrict)
+  room          Room?              @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  assignedStaff Staff?             @relation(fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  comments      ComplaintComment[]
+  maintenance   MaintenanceTask[]
+
+  @@index([hostelId, status])
+  @@index([residentId])
+  @@map("complaints")
+}
+
+model ComplaintComment {
+  id          String   @id @default(uuid())
+  complaintId String   @map("complaint_id")
+  authorId    String   @map("author_id")
+  authorName  String   @map("author_name")
+  authorRole  String   @map("author_role")
+  body        String
+  isInternal  Boolean  @default(false) @map("is_internal")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([complaintId, createdAt])
+  @@map("complaint_comments")
+}
+
+model MaintenanceTask {
+  id              String    @id @default(uuid())
+  hostelId        String    @map("hostel_id")
+  roomId          String?   @map("room_id")
+  complaintId     String?   @map("complaint_id")
+  assignedStaffId String?   @map("assigned_staff_id")
+  title           String
+  description     String
+  priority        String    @default("medium")
+  status          String    @default("open")
+  scheduledDate   String?   @map("scheduled_date")
+  completedAt     DateTime? @map("completed_at")
+  costEstimate    Float     @default(0) @map("cost_estimate")
+  actualCost      Float     @default(0) @map("actual_cost")
+  createdBy       String?   @map("created_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  hostel        Hostel     @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+  room          Room?      @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  complaint     Complaint? @relation(fields: [complaintId], references: [id], onDelete: SetNull)
+  assignedStaff Staff?     @relation(fields: [assignedStaffId], references: [id], onDelete: SetNull)
+
+  @@index([hostelId, status])
+  @@map("maintenance_tasks")
+}
+
+model Announcement {
+  id          String    @id @default(uuid())
+  hostelId    String    @map("hostel_id")
+  title       String
+  body        String
+  audience    String    @default("all")
+  priority    String    @default("normal")
+  publishedBy String?   @map("published_by")
+  expiresAt   DateTime? @map("expires_at")
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  hostel Hostel @relation(fields: [hostelId], references: [id], onDelete: Restrict)
+
+  @@index([hostelId, isActive, createdAt])
+  @@map("announcements")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  hostelId  String?  @map("hostel_id")
+  userId    String   @map("user_id")
+  channel   String   @default("in_app")
+  category  String   @default("general")
+  title     String
+  message   String
+  linkUrl   String?  @map("link_url")
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  hostelId     String?  @map("hostel_id")
+  actorId      String?  @map("actor_id")
+  actorRole    String?  @map("actor_role")
+  action       String
+  entityType   String   @map("entity_type")
+  entityId     String?  @map("entity_id")
+  metadataJson String   @default("{}") @map("metadata_json")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([hostelId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model Setting {
+  id        String   @id @default(uuid())
+  hostelId  String   @map("hostel_id")
+  key       String
+  valueJson String   @default("{}") @map("value_json")
+  updatedBy String?  @map("updated_by")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  hostel Hostel @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+
+  @@unique([hostelId, key])
+  @@map("settings")
+}

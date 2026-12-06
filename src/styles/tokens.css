@@ -1,0 +1,99 @@
+:root {
+  /* Palette: Calm Architectural Off-White & Deep Peacock Teal */
+  --bg-canvas: #f7f6f2;
+  --bg-surface: #ffffff;
+  --bg-surface-muted: #f2f0ea;
+  --bg-surface-subtle: #faf9f5;
+  --bg-sidebar: #10242c;
+  --bg-sidebar-hover: rgba(255, 255, 255, 0.07);
+  --bg-sidebar-active: rgba(196, 222, 227, 0.14);
+
+  /* Ink & Typography */
+  --text-primary: #102027;
+  --text-secondary: #4a5a63;
+  --text-muted: #6f7f87;
+  --text-inverse: #f7f6f2;
+  --text-sidebar: #c8d6dc;
+  --text-sidebar-active: #ffffff;
+
+  /* Brand & Accents */
+  --accent-primary: #0f5c6e;
+  --accent-primary-hover: #0b4958;
+  --accent-primary-soft: #e6f2f5;
+  --accent-secondary: #2772a0;
+  --accent-gold: #b5862e;
+
+  /* Semantic Status */
+  --status-success: #1b6e4a;
+  --status-success-bg: #e8f5ee;
+  --status-warning: #9a6312;
+  --status-warning-bg: #fdf3e1;
+  --status-danger: #b42318;
+  --status-danger-bg: #fdecec;
+  --status-info: #1d5d8c;
+  --status-info-bg: #eaf3fa;
+  --status-neutral: #4e5d66;
+  --status-neutral-bg: #eef0f1;
+
+  /* Hairline Borders (whisper-thin, never loud) */
+  --border-subtle: rgba(16, 32, 39, 0.08);
+  --border-default: rgba(16, 32, 39, 0.13);
+  --border-focus: #0f5c6e;
+
+  /* Restrained Shadows */
+  --shadow-xs: 0 1px 2px rgba(16, 32, 39, 0.04);
+  --shadow-sm: 0 2px 6px rgba(16, 32, 39, 0.05), 0 1px 2px rgba(16, 32, 39, 0.03);
+  --shadow-md: 0 8px 24px rgba(16, 32, 39, 0.08), 0 2px 6px rgba(16, 32, 39, 0.04);
+  --shadow-lg: 0 16px 40px rgba(16, 32, 39, 0.12), 0 4px 12px rgba(16, 32, 39, 0.05);
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+  /* Spacing Scale (8pt rhythm) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Concentric Nested Border Radii: R_inner = R_outer - padding */
+  --radius-modal: 24px;
+  --pad-modal: 16px;
+  --radius-modal-inner: 8px; /* 24 - 16 */
+
+  --radius-card: 16px;
+  --pad-card: 12px;
+  --radius-card-inner: 4px; /* 16 - 12 = 4; or when pad=8 -> 8px */
+
+  --radius-panel: 20px;
+  --pad-panel: 12px;
+  --radius-panel-inner: 8px; /* 20 - 12 */
+
+  --radius-control: 10px;
+  --radius-pill: 9999px;
+
+  /* Motion (Zero-overshoot monotonic curves) */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --duration-fast: 140ms;
+  --duration-normal: 200ms;
+
+  /* Layout Dimensions */
+  --sidebar-width: 256px;
+  --topbar-height: 60px;
+
+  /* Z-index Hierarchy (footers <= 1, main >= 2, modals >= 1000, portals top) */
+  --z-footer: 1;
+  --z-main: 2;
+  --z-sticky: 20;
+  --z-drawer: 200;
+  --z-modal: 1000;
+  --z-toast: 2000;
+  --z-portal: 2147483000;
+}
