@@ -12,6 +12,7 @@ import {
   KpiCard,
   Modal,
   Select,
+  SkeletonBlock,
   Textarea,
   formatStatusLabel,
   statusToBadgeTone,
@@ -71,7 +72,21 @@ export default function ResidentPortalPage({ tab }: ResidentPortalPageProps) {
     [bundle?.invoices]
   );
 
-  if (!portalQuery.isLoading && !resident) {
+  if (portalQuery.isLoading) {
+    return (
+      <div className="stack-lg">
+        <PageHeader title="Resident Portal" subtitle="Loading your stay, dues, and receipts..." />
+        <Card>
+          <div className="stack-md">
+            <SkeletonBlock height={24} width="40%" />
+            <SkeletonBlock height={120} />
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!resident) {
     return (
       <div className="stack-lg">
         <PageHeader title="Resident Portal" />

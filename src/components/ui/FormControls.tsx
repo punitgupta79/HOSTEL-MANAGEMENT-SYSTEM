@@ -13,7 +13,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Inp
   { label, hint, error, id, className = '', ...rest },
   ref
 ) {
-  const inputId = id || rest.name;
+  const autoId = React.useId();
+  const inputId = id || rest.name || autoId;
   return (
     <div className="field">
       {label ? (
@@ -46,7 +47,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(function 
   { label, hint, error, id, options, children, className = '', ...rest },
   ref
 ) {
-  const selectId = id || rest.name;
+  const autoId = React.useId();
+  const selectId = id || rest.name || autoId;
   return (
     <div className="field">
       {label ? (
@@ -80,7 +82,8 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(fun
   { label, hint, error, id, className = '', ...rest },
   ref
 ) {
-  const textareaId = id || rest.name;
+  const autoId = React.useId();
+  const textareaId = id || rest.name || autoId;
   return (
     <div className="field">
       {label ? (
