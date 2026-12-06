@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { PrismaClient as PostgresPrismaClient } from '@prisma/client';
-import { DATA_DIR, isPostgresUrl } from './env.js';
+import { DATA_DIR, IS_VERCEL, isPostgresUrl } from './env.js';
 
 const require = createRequire(import.meta.url);
 
@@ -55,6 +55,12 @@ function createPrismaClient(databaseUrl: string): PostgresPrismaClient {
         timeout: 15000,
       },
     });
+  }
+
+  if (IS_VERCEL) {
+    throw new Error(
+      'DATABASE_URL on Vercel must be a postgresql://... Supabase connection string (currently resolved to local SQLite).'
+    );
   }
 
   // Indirect require keeps Vercel serverless bundler from failing when SQLite client is omitted
